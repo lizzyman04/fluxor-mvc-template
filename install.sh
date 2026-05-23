@@ -266,6 +266,17 @@ main() {
         cp "$env_example" .env.example
         merge_env "$env_example"
         ok ".env updated (existing values preserved)."
+
+        # Generate AUTH_SECRET_KEY if missing or empty
+        if ! grep -q "^AUTH_SECRET_KEY=.\+" .env 2>/dev/null; then
+            RANDOM_KEY=$(openssl rand -base64 32 2>/dev/null || php -r "echo base64_encode(random_bytes(32));")
+            if grep -q "^AUTH_SECRET_KEY=" .env; then
+                sed -i "s/^AUTH_SECRET_KEY=.*/AUTH_SECRET_KEY=$RANDOM_KEY/" .env
+            else
+                echo "AUTH_SECRET_KEY=$RANDOM_KEY" >> .env
+            fi
+            ok "AUTH_SECRET_KEY generated."
+        fi
     else
         warn ".env.example not found in template — skipping."
     fi
@@ -275,29 +286,7 @@ main() {
     composer update $COMPOSER_ARGS
     ok "Dependencies installed."
 
-    # ── Run migrations ────────────────────────────────────────────────────────
-    info "Running database migrations..."
-    if grep -q "^DB_DATABASE=" .env 2>/dev/null && ! grep -q "^DB_DATABASE=$" .env; then
-        if composer migrate; then
-            ok "Migrations complete."
-        else
-            warn "Migration failed. Check DB credentials in .env then run:  composer migrate"
-        fi
-    else
-        warn "Database not configured. Skipping migrations."
-    fi
-
-    # ── Run seeders ───────────────────────────────────────────────────────────
-    info "Running database seeders..."
-    if grep -q "^DB_DATABASE=" .env 2>/dev/null && ! grep -q "^DB_DATABASE=$" .env; then
-        if composer seed; then
-            ok "Seeders complete."
-        else
-            warn "Seeder failed. Run manually:  composer seed"
-        fi
-    else
-        warn "Database not configured. Skipping seeders."
-    fi
+    info "Database migrations are ready. After configuring DB in .env, run: composer migrate && composer seed"
 
     # ── Done ──────────────────────────────────────────────────────────────────
     echo ""
