@@ -54,23 +54,69 @@ safe_backup() {
     fi
 }
 
-# Add keys from .env.example to .env only when the key is absent
+# Merge .env.example into .env, preserving existing values and section structure.
+# Missing keys are added in their original position from the example.
+# User-defined keys not in the example are appended at the end.
 merge_env() {
     local example="$1"
-    [[ -f ".env" ]] || cp "$example" .env
 
+    if [[ ! -f ".env" ]]; then
+        cp "$example" .env
+        return
+    fi
+
+    declare -A existing_vals
+    declare -A used_keys
+    local key val line
+
+    # Load all key=value pairs from current .env
     while IFS= read -r line; do
         [[ "$line" =~ ^[[:space:]]*# ]] && continue
         [[ -z "${line// }" ]] && continue
+        key="${line%%=*}"
+        val="${line#*=}"
+        [[ -n "$key" ]] && existing_vals["$key"]="$val"
+    done < .env
 
-        local key
-        key="$(printf '%s' "$line" | cut -d'=' -f1 | xargs)"
-        [[ -z "$key" ]] && continue
+    local tmpfile
+    tmpfile="$(mktemp)"
 
-        if ! grep -qE "^${key}[[:space:]]*=" .env 2>/dev/null; then
-            printf '\n%s' "$line" >> .env
+    # Rebuild from example structure, substituting existing values where present
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^[[:space:]]*# ]] || [[ -z "${line// }" ]]; then
+            printf '%s\n' "$line" >> "$tmpfile"
+        else
+            key="${line%%=*}"
+            if [[ -n "$key" ]]; then
+                used_keys["$key"]=1
+                if [[ -n "${existing_vals[$key]+x}" ]]; then
+                    printf '%s=%s\n' "$key" "${existing_vals[$key]}" >> "$tmpfile"
+                else
+                    printf '%s\n' "$line" >> "$tmpfile"
+                fi
+            else
+                printf '%s\n' "$line" >> "$tmpfile"
+            fi
         fi
     done < "$example"
+
+    # Append user-defined keys not present in example
+    local extra_added=false
+    while IFS= read -r line; do
+        [[ "$line" =~ ^[[:space:]]*# ]] && continue
+        [[ -z "${line// }" ]] && continue
+        key="${line%%=*}"
+        [[ -z "$key" ]] && continue
+        if [[ -z "${used_keys[$key]+x}" ]]; then
+            if ! $extra_added; then
+                printf '\n' >> "$tmpfile"
+                extra_added=true
+            fi
+            printf '%s\n' "$line" >> "$tmpfile"
+        fi
+    done < .env
+
+    mv "$tmpfile" .env
 }
 
 # Write a temp PHP script that merges two composer.json files
