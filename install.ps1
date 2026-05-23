@@ -225,6 +225,18 @@ try {
         Copy-Item $envExample ".env.example" -Force
         Merge-Env $envExample
         Write-Ok ".env updated (existing values preserved)."
+
+        # Generate AUTH_SECRET_KEY if missing or empty
+        $envContent = Get-Content ".env" -Raw -ErrorAction SilentlyContinue
+        if ($envContent -notmatch '(?m)^AUTH_SECRET_KEY=.+') {
+            $randomKey = & php -r "echo base64_encode(random_bytes(32));"
+            if ($envContent -match '(?m)^AUTH_SECRET_KEY=') {
+                (Get-Content ".env") -replace '^AUTH_SECRET_KEY=.*', "AUTH_SECRET_KEY=$randomKey" | Set-Content ".env"
+            } else {
+                Add-Content ".env" "`nAUTH_SECRET_KEY=$randomKey"
+            }
+            Write-Ok "AUTH_SECRET_KEY generated."
+        }
     } else {
         Write-Warn ".env.example not found in template -- skipping."
     }
@@ -235,33 +247,7 @@ try {
     if ($LASTEXITCODE -ne 0) { Write-Fail "composer update failed." }
     Write-Ok "Dependencies installed."
 
-    # ── Run migrations ────────────────────────────────────────────────────────
-    Write-Step "Running database migrations..."
-    $envContent = Get-Content ".env" -Raw -ErrorAction SilentlyContinue
-    if ($envContent -match '(?m)^DB_DATABASE=(.+)$' -and $Matches[1] -ne '') {
-        & composer migrate
-        if ($LASTEXITCODE -eq 0) {
-            Write-Ok "Migrations complete."
-        } else {
-            Write-Warn "Migration failed. Edit .env with DB credentials then run: composer migrate"
-        }
-    } else {
-        Write-Warn "Database not configured. Skipping migrations."
-    }
-
-    # ── Run seeders ───────────────────────────────────────────────────────────
-    Write-Step "Running database seeders..."
-    $envContent = Get-Content ".env" -Raw -ErrorAction SilentlyContinue
-    if ($envContent -match '(?m)^DB_DATABASE=(.+)$' -and $Matches[1] -ne '') {
-        & composer seed
-        if ($LASTEXITCODE -eq 0) {
-            Write-Ok "Seeders complete."
-        } else {
-            Write-Warn "Seeder failed. Run manually:  composer seed"
-        }
-    } else {
-        Write-Warn "Database not configured. Skipping seeders."
-    }
+    Write-Step "Database migrations are ready. After configuring DB in .env, run: composer migrate && composer seed"
 
     # ── Done ──────────────────────────────────────────────────────────────────
     Write-Host ""
