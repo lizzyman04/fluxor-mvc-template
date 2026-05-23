@@ -267,8 +267,9 @@ main() {
         merge_env "$env_example"
         ok ".env updated (existing values preserved)."
 
-        # Generate AUTH_SECRET_KEY if missing or empty
-        if ! grep -q "^AUTH_SECRET_KEY=.\+" .env 2>/dev/null; then
+        # Generate AUTH_SECRET_KEY if missing, empty, or still using placeholder
+        if ! grep -q "^AUTH_SECRET_KEY=.\+" .env 2>/dev/null || \
+           grep -q "^AUTH_SECRET_KEY=your-super-secret-key-change-this-in-production$" .env 2>/dev/null; then
             RANDOM_KEY=$(openssl rand -base64 32 2>/dev/null || php -r "echo base64_encode(random_bytes(32));")
             if grep -q "^AUTH_SECRET_KEY=" .env; then
                 sed -i "s/^AUTH_SECRET_KEY=.*/AUTH_SECRET_KEY=$RANDOM_KEY/" .env

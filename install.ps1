@@ -226,9 +226,10 @@ try {
         Merge-Env $envExample
         Write-Ok ".env updated (existing values preserved)."
 
-        # Generate AUTH_SECRET_KEY if missing or empty
+        # Generate AUTH_SECRET_KEY if missing, empty, or still using placeholder
         $envContent = Get-Content ".env" -Raw -ErrorAction SilentlyContinue
-        if ($envContent -notmatch '(?m)^AUTH_SECRET_KEY=.+') {
+        if ($envContent -notmatch '(?m)^AUTH_SECRET_KEY=.+' -or
+            $envContent -match '(?m)^AUTH_SECRET_KEY=your-super-secret-key-change-this-in-production$') {
             $randomKey = & php -r "echo base64_encode(random_bytes(32));"
             if ($envContent -match '(?m)^AUTH_SECRET_KEY=') {
                 (Get-Content ".env") -replace '^AUTH_SECRET_KEY=.*', "AUTH_SECRET_KEY=$randomKey" | Set-Content ".env"
