@@ -8,14 +8,18 @@ final class CreatePostsTable extends AbstractMigration
 {
     public function change(): void
     {
-        $table = $this->table('posts', ['id' => false, 'primary_key' => ['id']]);
+        // See CreateUsersTable: the implicit `id` keeps this portable across
+        // MySQL, Postgres and SQLite. `user_id` mirrors it exactly — including
+        // `signed => false`, because MySQL creates the implicit id as
+        // INT UNSIGNED and refuses a foreign key between mismatched
+        // signedness. The option is a no-op on Postgres and SQLite.
+        $table = $this->table('posts');
         $table
-            ->addColumn('id', 'biginteger', ['identity' => true, 'signed' => false])
-            ->addColumn('title', 'string', ['limit' => 255])
-            ->addColumn('content', 'text')
-            ->addColumn('user_id', 'biginteger', ['signed' => false])
-            ->addColumn('created_at', 'timestamp', ['default' => 'CURRENT_TIMESTAMP', 'null' => false])
-            ->addColumn('updated_at', 'timestamp', ['default' => 'CURRENT_TIMESTAMP', 'null' => false, 'update' => 'CURRENT_TIMESTAMP'])
+            ->addColumn('title', 'string', ['limit' => 255, 'null' => false])
+            ->addColumn('content', 'text', ['null' => false])
+            ->addColumn('user_id', 'integer', ['signed' => false, 'null' => false])
+            ->addColumn('created_at', 'datetime', ['default' => 'CURRENT_TIMESTAMP', 'null' => false])
+            ->addColumn('updated_at', 'datetime', ['default' => 'CURRENT_TIMESTAMP', 'null' => false])
             ->addIndex(['user_id'], ['name' => 'idx_user_id'])
             ->addIndex(['created_at'], ['name' => 'idx_created_at'])
             ->addForeignKey('user_id', 'users', 'id', ['delete' => 'CASCADE', 'update' => 'NO_ACTION', 'constraint' => 'fk_posts_user_id'])
