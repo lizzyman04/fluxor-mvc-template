@@ -1,6 +1,6 @@
 <?php
 
-use Fluxor\Flow;
+use Fluxor\Core\Routing\Flow;
 use Source\Controllers\AuthController;
 
 Flow::GET()->to(AuthController::class, 'showRegister');

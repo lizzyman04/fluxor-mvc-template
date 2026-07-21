@@ -1,4 +1,4 @@
-<?php use Fluxor\View; ?>
+<?php use Fluxor\Core\View; ?>
 <?php View::extend('layouts/main'); ?>
 
 <?php View::section('title'); ?>
