@@ -15,7 +15,10 @@ $adapter = $adapterMap[$connection] ?? 'mysql';
 $connectionConfig = match ($adapter) {
     'sqlite' => [
         'adapter' => 'sqlite',
-        'name' => env('DB_DATABASE', 'fluxor_db'),
+        'name' => env('DB_DATABASE', base_path('db/database.sqlite')),
+        // Phinx appends '.sqlite3' unless the suffix is cleared, which would
+        // migrate a different file than the one Cycle opens (see connection.php).
+        'suffix' => '',
     ],
     default => [
         'adapter' => $adapter,
