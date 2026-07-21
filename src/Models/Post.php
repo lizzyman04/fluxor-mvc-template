@@ -17,7 +17,7 @@ use Cycle\Annotated\Annotation\Relation\BelongsTo;
 ])]
 class Post
 {
-    #[Column(type: "bigPrimary")]
+    #[Column(type: "primary")]
     private int $id;
 
     #[Column(type: "string", length: 255, nullable: false)]
@@ -26,7 +26,7 @@ class Post
     #[Column(type: "text", nullable: false)]
     private string $content;
 
-    #[Column(type: "bigInteger", name: "user_id", nullable: false)]
+    #[Column(type: "integer", name: "user_id", nullable: false)]
     private int $userId;
 
     #[Column(type: "datetime", name: "created_at")]

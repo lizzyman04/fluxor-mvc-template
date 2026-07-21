@@ -1,6 +1,5 @@
 # Ignore Composer's vendor directory
 /vendor/
-composer.lock
 
 # Ignore the environment configuration file (contains sensitive information)
 .env

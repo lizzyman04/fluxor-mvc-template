@@ -17,7 +17,7 @@ use Cycle\Annotated\Annotation\Relation\HasMany;
 ])]
 class User
 {
-    #[Column(type: "bigPrimary")]
+    #[Column(type: "primary")]
     private int $id;
 
     #[Column(type: "string", length: 100, nullable: false)]

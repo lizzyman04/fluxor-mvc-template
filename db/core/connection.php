@@ -2,6 +2,15 @@
 
 /**
  * Database Connection
+ *
+ * The bundled migrations and seeders are verified end-to-end (migrate, seed,
+ * register, login, CSRF-protected writes) against `mysql`, `pgsql` and
+ * `sqlite`.
+ *
+ * `sqlsrv` is provided as a convenience but is NOT verified — it additionally
+ * requires the pdo_sqlsrv extension. `sqlite_memory` cannot be used with the
+ * Phinx migrations, since an in-memory database does not survive between the
+ * migration process and the application process.
  */
 
 require_once __DIR__ . '/bootstrap.php';
