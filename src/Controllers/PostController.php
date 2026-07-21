@@ -2,8 +2,9 @@
 
 namespace Source\Controllers;
 
-use Fluxor\Controller;
-use Fluxor\Response;
+use Fluxor\Core\Controller;
+use Fluxor\Core\Http\Request;
+use Fluxor\Core\Http\Response;
 use App\Core\Auth;
 use App\Core\ORMHelper;
 use Source\Models\Post;
@@ -23,11 +24,10 @@ class PostController extends Controller
         ]);
     }
 
-    public function show()
+    public function show(Request $request)
     {
-        error_log("Called");
         $user = Auth::requireAuth();
-        $id = $this->request->param('id');
+        $id = $request->param('id');
 
         $post = ORMHelper::findOneBy(Post::class, 'id', $id);
 
@@ -56,16 +56,16 @@ class PostController extends Controller
         ]);
     }
 
-    public function store()
+    public function store(Request $request)
     {
         $user = Auth::requireAuth();
 
-        if (!Auth::validateCsrf($this->request->input('csrf_token'))) {
+        if (!Auth::validateCsrf($request->input('csrf_token'))) {
             return Response::error('Invalid CSRF token', 419);
         }
 
-        $title = $this->request->input('title');
-        $content = $this->request->input('content');
+        $title = $request->input('title');
+        $content = $request->input('content');
 
         if (empty($title) || empty($content)) {
             return Response::error('Title and content are required', 400);
@@ -80,10 +80,10 @@ class PostController extends Controller
         return Response::success(['redirect' => '/posts'], 'Post created successfully', 201);
     }
 
-    public function edit()
+    public function edit(Request $request)
     {
         $user = Auth::requireAuth();
-        $id = $this->request->param('id');
+        $id = $request->param('id');
 
         $post = ORMHelper::findOneBy(Post::class, 'id', $id);
 
@@ -102,12 +102,12 @@ class PostController extends Controller
         ]);
     }
 
-    public function update()
+    public function update(Request $request)
     {
         $user = Auth::requireAuth();
-        $id = $this->request->param('id');
+        $id = $request->param('id');
 
-        if (!Auth::validateCsrf($this->request->input('csrf_token'))) {
+        if (!Auth::validateCsrf($request->input('csrf_token'))) {
             return Response::error('Invalid CSRF token', 419);
         }
 
@@ -117,8 +117,8 @@ class PostController extends Controller
             return Response::error('Post not found', 404);
         }
 
-        $title = $this->request->input('title');
-        $content = $this->request->input('content');
+        $title = $request->input('title');
+        $content = $request->input('content');
 
         if (empty($title) || empty($content)) {
             return Response::error('Title and content are required', 400);
@@ -134,10 +134,10 @@ class PostController extends Controller
         return Response::success(['redirect' => "/posts/{$id}"], 'Post updated successfully');
     }
 
-    public function delete()
+    public function delete(Request $request)
     {
         $user = Auth::requireAuth();
-        $id = $this->request->param('id');
+        $id = $request->param('id');
 
         $post = ORMHelper::findOneBy(Post::class, 'id', $id);
 

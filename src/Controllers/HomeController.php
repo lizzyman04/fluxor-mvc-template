@@ -2,8 +2,8 @@
 
 namespace Source\Controllers;
 
-use Fluxor\Controller;
-use Fluxor\Response;
+use Fluxor\Core\Controller;
+use Fluxor\Core\Http\Response;
 use App\Core\Auth;
 use App\Core\ORMHelper;
 use Source\Models\Post;

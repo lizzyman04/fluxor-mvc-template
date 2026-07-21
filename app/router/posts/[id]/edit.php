@@ -1,6 +1,6 @@
 <?php
 
-use Fluxor\Flow;
+use Fluxor\Core\Routing\Flow;
 use Source\Controllers\PostController;
 
 Flow::GET()->to(PostController::class, 'edit');

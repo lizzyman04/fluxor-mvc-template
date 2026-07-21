@@ -1,4 +1,4 @@
-<?php use Fluxor\View; ?>
+<?php use Fluxor\Core\View; ?>
 <!DOCTYPE html>
 <html lang="en">
 

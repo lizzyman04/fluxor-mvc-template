@@ -2,15 +2,16 @@
 
 namespace Source\Controllers;
 
-use Fluxor\Controller;
-use Fluxor\Response;
+use Fluxor\Core\Controller;
+use Fluxor\Core\Http\Request;
+use Fluxor\Core\Http\Response;
 use App\Core\Auth;
 use App\Core\ORMHelper;
 use Source\Models\User;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function showLogin(Request $request)
     {
         if (Auth::check()) {
             return Response::redirect('/');
@@ -19,20 +20,20 @@ class AuthController extends Controller
         return Response::view('auth/login', [
             'title' => 'Login',
             'csrf_token' => Auth::csrfToken(),
-            'redirect' => $this->request->input('redirect', '/')
+            'redirect' => $request->input('redirect', '/')
         ]);
     }
 
-    public function login()
+    public function login(Request $request)
     {
-        if (!Auth::validateCsrf($this->request->input('csrf_token'))) {
+        if (!Auth::validateCsrf($request->input('csrf_token'))) {
             return Response::error('Invalid CSRF token', 419);
         }
 
-        $email = $this->request->input('email');
-        $password = $this->request->input('password');
-        $remember = (bool) $this->request->input('remember');
-        $redirect = $this->request->input('redirect', '/');
+        $email = $request->input('email');
+        $password = $request->input('password');
+        $remember = (bool) $request->input('remember');
+        $redirect = $request->input('redirect', '/');
 
         $user = ORMHelper::findOneBy(User::class, 'email', $email);
 
@@ -64,16 +65,16 @@ class AuthController extends Controller
         ]);
     }
 
-    public function register()
+    public function register(Request $request)
     {
-        if (!Auth::validateCsrf($this->request->input('csrf_token'))) {
+        if (!Auth::validateCsrf($request->input('csrf_token'))) {
             return Response::error('Invalid CSRF token', 419);
         }
 
-        $name = $this->request->input('name');
-        $email = $this->request->input('email');
-        $password = $this->request->input('password');
-        $remember = (bool) $this->request->input('remember');
+        $name = $request->input('name');
+        $email = $request->input('email');
+        $password = $request->input('password');
+        $remember = (bool) $request->input('remember');
 
         $existingUser = ORMHelper::findOneBy(User::class, 'email', $email);
 
