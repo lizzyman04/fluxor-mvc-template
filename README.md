@@ -4,7 +4,9 @@
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PHP Version](https://img.shields.io/badge/php-%3E%3D8.1-8892BF.svg)](https://php.net)
-[![Fluxor Version](https://img.shields.io/badge/fluxor-%5E1.0-4f46e5.svg)](https://github.com/lizzyman04/fluxor)
+[![Fluxor Version](https://img.shields.io/badge/fluxor-%5E2.0-4f46e5.svg)](https://github.com/lizzyman04/fluxor)
+
+📚 **Framework documentation:** [https://lizzyman04.com/fluxor-php](https://lizzyman04.com/fluxor-php)
 
 ## ⚡ One-Line Installation
 
@@ -56,7 +58,7 @@ irm https://raw.githubusercontent.com/lizzyman04/fluxor-mvc-template/main/instal
 
 ## 📖 Overview
 
-**Fluxor MVC Template** is a complete, production-ready web application template built on top of the [Fluxor PHP Framework](https://github.com/lizzyman04/fluxor). It combines the elegance of file-based routing with the power of Cycle ORM, providing a solid foundation for building modern PHP applications.
+**Fluxor MVC Template** is a complete, production-ready web application template built on top of the [Fluxor PHP Framework](https://github.com/lizzyman04/fluxor) ([docs](https://lizzyman04.com/fluxor-php)). It combines the elegance of file-based routing with the power of Cycle ORM, providing a solid foundation for building modern PHP applications.
 
 Unlike traditional MVC templates, Fluxor MVC Template uses **file-based routing** inspired by Next.js, where your route structure is defined by your folder structure. This makes routes intuitive, maintainable, and self-documenting.
 
@@ -276,7 +278,7 @@ UPLOAD_ALLOWED_TYPES=jpg,jpeg,png,gif,webp,pdf
 
 ```php
 // public/index.php
-$app = new Fluxor\App();
+$app = new Fluxor\Core\App();
 
 $app->setConfig([
     'router_path' => __DIR__ . '/../app/router',
@@ -369,8 +371,8 @@ app/router/posts/[slug]/edit.php   # /posts/my-post/edit
 
 ```php
 // app/router/users/[id].php
-use Fluxor\Flow;
-use Fluxor\Response;
+use Fluxor\Core\Routing\Flow;
+use Fluxor\Core\Http\Response;
 
 Flow::GET()->do(function($req) {
     $userId = $req->param('id');
@@ -392,7 +394,7 @@ app/router/(api)/v1/users.php        # /v1/users
 
 ```php
 // app/router/auth/login.php
-use Fluxor\Flow;
+use Fluxor\Core\Routing\Flow;
 use Source\Controllers\AuthController;
 
 Flow::GET()->to(AuthController::class, 'showLogin');
@@ -403,15 +405,16 @@ Flow::POST()->to(AuthController::class, 'login');
 
 ## 🎮 Controllers
 
-Controllers extend `Fluxor\Controller` and have access to the request object and response helpers.
+Controllers extend `Fluxor\Core\Controller`. Action methods receive the `Request` as an argument — declare `Request $request` in the signature when you need it.
 
 ```php
 <?php
 // src/Controllers/PostController.php
 namespace Source\Controllers;
 
-use Fluxor\Controller;
-use Fluxor\Response;
+use Fluxor\Core\Controller;
+use Fluxor\Core\Http\Request;
+use Fluxor\Core\Http\Response;
 use App\Core\Auth;
 use App\Core\ORMHelper;
 use Source\Models\Post;
@@ -431,9 +434,10 @@ class PostController extends Controller
         ]);
     }
     
-    public function show($id)
+    public function show(Request $request)
     {
         $user = Auth::requireAuth();
+        $id = $request->param('id');
         
         $post = ORMHelper::findOneBy(Post::class, 'id', $id);
         
@@ -596,8 +600,12 @@ Auth::login($credentials, $remember = true);
 <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
 
 // In your controller
-if (!Auth::validateCsrf($this->request->input('csrf_token'))) {
-    return Response::error('Invalid CSRF token', 419);
+public function store(Request $request)
+{
+    if (!Auth::validateCsrf($request->input('csrf_token'))) {
+        return Response::error('Invalid CSRF token', 419);
+    }
+    // ...
 }
 ```
 
@@ -622,7 +630,7 @@ public function dashboard()
 
 ```php
 // src/Views/layouts/main.php
-<?php use Fluxor\View; ?>
+<?php use Fluxor\Core\View; ?>
 <!DOCTYPE html>
 <html>
 <head>
@@ -641,7 +649,7 @@ public function dashboard()
 
 ```php
 // src/Views/posts/index.php
-<?php use Fluxor\View; ?>
+<?php use Fluxor\Core\View; ?>
 <?php View::extend('layouts/main'); ?>
 
 <?php View::section('title'); ?>
@@ -864,7 +872,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🙏 Acknowledgments
 
-- Built on [Fluxor PHP Framework](https://github.com/lizzyman04/fluxor)
+- Built on [Fluxor PHP Framework](https://github.com/lizzyman04/fluxor) — [documentation](https://lizzyman04.com/fluxor-php)
 - ORM by [Cycle ORM](https://cycle-orm.dev/)
 - Styling by [Tailwind CSS](https://tailwindcss.com/)
 
