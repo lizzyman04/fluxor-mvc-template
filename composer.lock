@@ -1343,16 +1343,16 @@
         },
         {
             "name": "lizzyman04/fluxor",
-            "version": "2.1.0",
+            "version": "2.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lizzyman04/fluxor.git",
-                "reference": "aae0868ec6fa70c2d1888771b24555d734d0e6cf"
+                "reference": "daa381cbc54f5c8485516faef8ec94440f49ae0f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lizzyman04/fluxor/zipball/aae0868ec6fa70c2d1888771b24555d734d0e6cf",
-                "reference": "aae0868ec6fa70c2d1888771b24555d734d0e6cf",
+                "url": "https://api.github.com/repos/lizzyman04/fluxor/zipball/daa381cbc54f5c8485516faef8ec94440f49ae0f",
+                "reference": "daa381cbc54f5c8485516faef8ec94440f49ae0f",
                 "shasum": ""
             },
             "require": {
@@ -1404,9 +1404,9 @@
             ],
             "support": {
                 "issues": "https://github.com/lizzyman04/fluxor/issues",
-                "source": "https://github.com/lizzyman04/fluxor/tree/2.1.0"
+                "source": "https://github.com/lizzyman04/fluxor/tree/2.1.1"
             },
-            "time": "2026-12-29T04:15:55+00:00"
+            "time": "2026-12-29T05:46:54+00:00"
         },
         {
             "name": "psr/cache",
