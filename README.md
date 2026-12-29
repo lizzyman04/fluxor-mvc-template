@@ -3,7 +3,7 @@
 **A complete, production-ready MVC template built on the Fluxor PHP Framework** - File-based routing, Cycle ORM, authentication, mailer, uploader, and beautiful views.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.1-8892BF.svg)](https://php.net)
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.2-8892BF.svg)](https://php.net)
 [![Fluxor Version](https://img.shields.io/badge/fluxor-%5E2.0-4f46e5.svg)](https://github.com/lizzyman04/fluxor)
 
 📚 **Framework documentation:** [https://lizzyman04.com/fluxor-php](https://lizzyman04.com/fluxor-php)
@@ -82,7 +82,7 @@ Unlike traditional MVC templates, Fluxor MVC Template uses **file-based routing*
 
 ## 📦 Requirements
 
-- **PHP** >= 8.1
+- **PHP** >= 8.2
 - **Composer** >= 2.0
 - **Database**: MySQL 5.7+, PostgreSQL 10+, or SQLite 3+
 - **Extensions**: PDO, JSON, Session, Fileinfo, OpenSSL

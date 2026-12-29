@@ -6,6 +6,7 @@ use Fluxor\Core\Controller;
 use Fluxor\Core\Http\Request;
 use Fluxor\Core\Http\Response;
 use App\Core\Auth;
+use App\Core\Input;
 use App\Core\ORMHelper;
 use Source\Models\User;
 
@@ -30,8 +31,8 @@ class AuthController extends Controller
             return Response::error('Invalid CSRF token', 419);
         }
 
-        $email = $request->input('email');
-        $password = $request->input('password');
+        $email = Input::string($request, 'email');
+        $password = Input::string($request, 'password');
         $remember = (bool) $request->input('remember');
         $redirect = Auth::localRedirect($request->input('redirect'));
 
@@ -71,10 +72,14 @@ class AuthController extends Controller
             return Response::error('Invalid CSRF token', 419);
         }
 
-        $name = $request->input('name');
-        $email = $request->input('email');
-        $password = $request->input('password');
+        $name = Input::string($request, 'name');
+        $email = Input::string($request, 'email');
+        $password = Input::string($request, 'password');
         $remember = (bool) $request->input('remember');
+
+        if ($name === '' || $email === '' || $password === '') {
+            return Response::error('Name, email and password are required', 422);
+        }
 
         $existingUser = ORMHelper::findOneBy(User::class, 'email', $email);
 
