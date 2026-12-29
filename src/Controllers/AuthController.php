@@ -66,15 +66,8 @@ class AuthController extends Controller
             return Response::error('Invalid credentials', 401);
         }
 
-        $credentials = [
-            'user_id' => $user->getId(),
-            'email' => $user->getEmail(),
-            'name' => $user->getName(),
-            'role' => $user->getRole()
-        ];
-
         RateLimiter::clear($accountKey);
-        Auth::login($credentials, $remember);
+        Auth::login($user->credentials(), $remember);
 
         return Response::success(['redirect' => $redirect], 'Login successful');
     }
@@ -134,20 +127,21 @@ class AuthController extends Controller
         $manager->persist($user);
         $manager->run();
 
-        $credentials = [
-            'user_id' => $user->getId(),
-            'email' => $user->getEmail(),
-            'name' => $user->getName(),
-            'role' => $user->getRole()
-        ];
-
-        Auth::login($credentials, $remember);
+        Auth::login($user->credentials(), $remember);
 
         return Response::success(['redirect' => '/'], 'Registration successful', 201);
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
+        if (!Auth::check()) {
+            return Response::redirect('/');
+        }
+
+        if (!Auth::validateCsrf($request->input('csrf_token'))) {
+            return Response::error('Invalid CSRF token', 419);
+        }
+
         Auth::logout();
         return Response::redirect('/');
     }

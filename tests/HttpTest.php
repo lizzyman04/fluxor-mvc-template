@@ -209,6 +209,102 @@ class HttpTest extends TestCase
         $this->assertSame($expected, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
     }
 
+    public function testRememberedLoginSurvivesTheSessionUntilRevokedOrExpired(): void
+    {
+        $this->registerUser('remember@example.com', true);
+        $token = $this->cookies['remember_token'];
+        $hash = hash('sha256', $token);
+        $pdo = new \PDO('sqlite:' . self::$dir . '/test.sqlite');
+        $stored = $pdo->query('SELECT * FROM remember_tokens')->fetchAll(\PDO::FETCH_ASSOC);
+        $this->assertSame([$hash], array_column($stored, 'token_hash'));
+        $this->assertStringNotContainsString($token, json_encode($stored));
+
+        // An idle session ends, but the token starts a new one with fresh data.
+        $pdo->exec("UPDATE users SET name = 'Renamed' WHERE email = 'remember@example.com'");
+        $this->ageSession(1801);
+        $this->assertStringContainsString('Renamed', $this->request('GET', '/')['body']);
+
+        // Expired tokens are refused.
+        $restore = $stored[0]['expires_at'];
+        $pdo->exec('UPDATE remember_tokens SET expires_at = ' . (time() - 1));
+        $this->cookies = ['remember_token' => $token];
+        $this->assertSame(302, $this->request('GET', '/posts')['status']);
+
+        $pdo->exec("UPDATE remember_tokens SET expires_at = {$restore}");
+        $this->cookies = ['remember_token' => $token];
+        $this->assertSame(200, $this->request('GET', '/posts')['status']);
+
+        // Logging out makes a copied token useless.
+        $csrf = $this->token($this->request('GET', '/')['body']);
+        $this->assertSame(405, $this->request('GET', '/auth/logout')['status']);
+        $this->assertSame(419, $this->request('POST', '/auth/logout')['status']);
+        $this->assertSame(200, $this->request('GET', '/posts')['status']);
+        $this->assertSame(302, $this->request('POST', '/auth/logout', ['csrf_token' => $csrf])['status']);
+        $this->cookies = ['remember_token' => $token];
+        $this->assertSame(302, $this->request('GET', '/posts')['status']);
+    }
+
+    public function testSessionExpiresByInactivityOnly(): void
+    {
+        $this->registerUser('idle@example.com');
+
+        foreach ([1000, 1000, 1000] as $seconds) {
+            $this->ageSession($seconds);
+            $this->assertSame(200, $this->request('GET', '/posts')['status']);
+        }
+        $this->ageSession(1801);
+        $this->assertSame(302, $this->request('GET', '/posts')['status']);
+    }
+
+    public function testOversizedPostsAreRejected(): void
+    {
+        $csrf = $this->registerUser('long@example.com');
+        $create = fn(string $title, string $content) => $this->request('POST', '/posts/create', [
+            'csrf_token' => $csrf,
+            'title' => $title,
+            'content' => $content,
+        ])['status'];
+
+        $this->assertSame(201, $create(str_repeat('é', 255), 'C'));
+        $this->assertSame(422, $create(str_repeat('t', 256), 'C'));
+        $this->assertSame(422, $create('T', str_repeat('c', 65536)));
+    }
+
+    /**
+     * Registers and logs in a user. Returns the CSRF token.
+     */
+    private function registerUser(string $email, bool $remember = false): string
+    {
+        $csrf = $this->token($this->request('GET', '/auth/register')['body']);
+        $response = $this->request('POST', '/auth/register', [
+            'csrf_token' => $csrf,
+            'name' => 'Test User',
+            'email' => $email,
+            'password' => 'correct horse',
+            ...($remember ? ['remember' => '1'] : []),
+        ]);
+        $this->assertSame(201, $response['status'], $response['body']);
+
+        return $csrf;
+    }
+
+    /**
+     * Makes the current session look as if it was last used $seconds earlier.
+     */
+    private function ageSession(int $seconds): void
+    {
+        $file = self::$dir . '/sessions/sess_' . $this->cookies['PHPSESSID'];
+        $data = preg_replace_callback(
+            '/(auth_last_activity\|i:)(\d+)/',
+            fn(array $m) => $m[1] . ($m[2] - $seconds),
+            (string) file_get_contents($file),
+            -1,
+            $count
+        );
+        $this->assertSame(1, $count);
+        file_put_contents($file, $data);
+    }
+
     private function token(string $html): string
     {
         $this->assertSame(1, preg_match('/name="csrf_token" value="([^"]+)"/', $html, $m), $html);

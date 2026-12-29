@@ -130,6 +130,19 @@ class User
         return $this->role === 'user';
     }
 
+    /**
+     * The data kept in the session while this user is logged in.
+     */
+    public function credentials(): array
+    {
+        return [
+            'user_id' => $this->id,
+            'email' => $this->email,
+            'name' => $this->name,
+            'role' => $this->role,
+        ];
+    }
+
     public function jsonSerialize(): array
     {
         return [

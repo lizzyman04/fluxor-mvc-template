@@ -14,7 +14,7 @@
                 <input type="hidden" name="csrf_token" value="<?= View::e($csrf_token) ?>">
                 <div>
                     <label class="block text-gray-700 font-semibold mb-2">Title</label>
-                    <input type="text" name="title" required
+                    <input type="text" name="title" maxlength="255" required
                         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>

@@ -178,7 +178,7 @@ fluxor-mvc-template/
 │       ├── auth/                # Authentication routes
 │       │   ├── login.php        # GET/POST /auth/login
 │       │   ├── register.php     # GET/POST /auth/register
-│       │   └── logout.php       # GET/POST /auth/logout
+│       │   └── logout.php       # POST /auth/logout
 │       └── posts/               # Post management routes
 │           ├── index.php        # GET /posts
 │           ├── create.php       # GET/POST /posts/create
@@ -247,21 +247,24 @@ APP_NAME="Fluxor App"
 APP_ENV=development
 APP_DEBUG=true
 APP_TIMEZONE=UTC
-# Database Configuration
 APP_KEY=base64:...
+
+# Database Configuration
 # mysql, pgsql, sqlite
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=fluxor_db
 DB_USERNAME=root
-# Authentication Security
 DB_PASSWORD=your_password
+
+# Authentication Security
 # Required. Generate with: php -r "echo bin2hex(random_bytes(32));"
 AUTH_SECRET_KEY=
 AUTH_SESSION_EXPIRY=1800
-# Mail Configuration (optional)
 AUTH_REMEMBER_EXPIRY=2592000
+
+# Mail Configuration (optional)
 MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
 MAIL_USERNAME=your-email@gmail.com
@@ -577,22 +580,27 @@ $user = Auth::requireAuth();
 // Get current user (returns null if not logged in)
 $user = Auth::user();
 
-// Logout
+// Logout (the bundled route accepts only POST with a CSRF token)
 Auth::logout();
 ```
 
 ### Login
 
 ```php
-$credentials = [
-    'user_id' => $user->getId(),
-    'email' => $user->getEmail(),
-    'name' => $user->getName(),
-    'role' => $user->getRole()
-];
-
-Auth::login($credentials, $remember = true);
+Auth::login($user->credentials(), $remember = true);
 ```
+
+Sessions end after `AUTH_SESSION_EXPIRY` seconds without requests. With `$remember`, a cookie keeps the user signed in for `AUTH_REMEMBER_EXPIRY` seconds; the database stores only a hash of its token. Logging out revokes that token.
+
+If you add a password change, revoke the user's other devices:
+
+```php
+use App\Core\RememberToken;
+
+RememberToken::revokeAllFor($user->getId());
+```
+
+This stops "remember me" on every device. Sessions already open elsewhere last until they expire.
 
 ### CSRF Protection
 

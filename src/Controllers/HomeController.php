@@ -22,7 +22,8 @@ class HomeController extends Controller
                 'posts' => $posts,
                 'user_logged_in' => true,
                 'user_name' => $user['name'],
-                'user_role' => $user['role']
+                'user_role' => $user['role'],
+                'csrf_token' => Auth::csrfToken()
             ]);
         }
 
