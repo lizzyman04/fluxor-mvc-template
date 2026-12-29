@@ -29,7 +29,7 @@
                         <p class="text-gray-600 mt-2"><?= nl2br(View::e($post->getExcerpt())) ?></p>
                         <div class="mt-4 flex space-x-3">
                             <a href="/posts/<?= $post->getId() ?>/edit" class="text-blue-600 hover:underline">Edit</a>
-                            <button data-id="<?= $post->getId() ?>"
+                            <button data-id="<?= $post->getId() ?>" data-csrf="<?= View::e($csrf_token) ?>"
                                 class="delete-post text-red-600 hover:underline">Delete</button>
                         </div>
                     </div>

@@ -93,6 +93,7 @@ $(document).ready(function () {
     if ($deleteButtons.length) {
         $deleteButtons.on('click', function () {
             const id = $(this).data('id');
+            const csrfToken = $(this).attr('data-csrf');
             const $modal = $(`
                 <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div class="bg-white rounded-lg shadow-card p-6 max-w-sm w-full">
@@ -114,7 +115,7 @@ $(document).ready(function () {
                 $.ajax({
                     url: `/posts/${id}/delete`,
                     method: 'POST',
-                    data: { _method: 'DELETE' },
+                    data: { csrf_token: csrfToken },
                     dataType: 'json',
                     beforeSend: function () {
                         $modal.find('.confirm-btn').prop('disabled', true).text('Deleting...');
