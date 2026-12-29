@@ -10,6 +10,48 @@ class Auth
         return env($envKey, $default);
     }
 
+    /** Example values published in this repository; never valid as a secret. */
+    private const PLACEHOLDER_SECRETS = [
+        'your-super-secret-key',
+        'your-super-secret-key-change-this-in-production',
+    ];
+
+    /**
+     * Fail early when the signing key is missing or is a published example,
+     * since anyone could then forge "remember me" tokens.
+     */
+    public static function assertConfigured(): void
+    {
+        self::secret();
+    }
+
+    private static function secret(): string
+    {
+        $secret = (string) self::getConfig('SECRET_KEY', '');
+
+        if ($secret === '' || in_array($secret, self::PLACEHOLDER_SECRETS, true)) {
+            throw new \RuntimeException(
+                'AUTH_SECRET_KEY is missing or still set to the example value. Generate one with: '
+                . 'php -r "echo bin2hex(random_bytes(32));"'
+            );
+        }
+
+        return $secret;
+    }
+
+    /**
+     * Return $url if it is a path on this site, or $default otherwise.
+     */
+    public static function localRedirect(mixed $url, string $default = '/'): string
+    {
+        // "//host" and "/\\host" leave the site, and browsers strip control characters.
+        if (!is_string($url) || !preg_match('#^/(?![/\\\\])[^\x00-\x1f\x7f]*$#D', $url)) {
+            return $default;
+        }
+
+        return $url;
+    }
+
     public static function startSecureSession(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
@@ -36,7 +78,7 @@ class Auth
 
     public static function generateToken(array $data, string $purpose = 'auth'): string
     {
-        $secret = self::getConfig('SECRET_KEY', bin2hex(random_bytes(32)));
+        $secret = self::secret();
         $algorithm = self::getConfig('TOKEN_ALGORITHM', 'sha256');
         $timestamp = time();
         $random = bin2hex(random_bytes(32));
@@ -62,15 +104,17 @@ class Auth
 
     public static function validateToken(string $token, string $purpose = 'auth'): ?array
     {
-        $secret = self::getConfig('SECRET_KEY', bin2hex(random_bytes(32)));
+        $secret = self::secret();
         $algorithm = self::getConfig('TOKEN_ALGORITHM', 'sha256');
 
         $parts = explode('|', base64_decode($token));
-        if (count($parts) !== 5) {
+        if (count($parts) < 5) {
             return null;
         }
 
-        [$dataString, $tokenPurpose, $timestamp, $random, $signature] = $parts;
+        // The JSON data comes first and may itself contain "|".
+        [$tokenPurpose, $timestamp, $random, $signature] = array_splice($parts, -4);
+        $dataString = implode('|', $parts);
 
         $tokenExpiry = self::getConfig('TOKEN_EXPIRY', 86400);
         if (time() - (int) $timestamp > $tokenExpiry) {
@@ -101,6 +145,8 @@ class Auth
     public static function login(array $credentials, bool $remember = false): void
     {
         self::startSecureSession();
+        // A new ID on login prevents session fixation.
+        self::regenerateSession();
 
         $_SESSION['auth_credentials'] = $credentials;
         $_SESSION['auth_login_time'] = time();
@@ -201,11 +247,13 @@ class Auth
         return $_SESSION['csrf_token'];
     }
 
-    public static function validateCsrf(string $token): bool
+    public static function validateCsrf(mixed $token): bool
     {
         self::startSecureSession();
 
-        return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+        return is_string($token)
+            && isset($_SESSION['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $token);
     }
 
     public static function check(): bool

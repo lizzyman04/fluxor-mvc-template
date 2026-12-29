@@ -16,7 +16,7 @@
             <div class="mt-6 flex justify-end space-x-3">
                 <a href="/posts/<?= $post->getId() ?>/edit"
                     class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Edit</a>
-                <button data-id="<?= $post->getId() ?>"
+                <button data-id="<?= $post->getId() ?>" data-csrf="<?= View::e($csrf_token) ?>"
                     class="delete-post bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Delete</button>
                 <a href="/posts" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-400">Back</a>
             </div>

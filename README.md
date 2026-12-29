@@ -243,25 +243,25 @@ fluxor-mvc-template/
 ```env
 # Application Configuration
 APP_NAME="Fluxor App"
-APP_ENV=development              # development, production, testing
+# development, production, testing
+APP_ENV=development
 APP_DEBUG=true
 APP_TIMEZONE=UTC
-APP_KEY=base64:...
-
 # Database Configuration
-DB_CONNECTION=mysql              # mysql, pgsql, sqlite
+APP_KEY=base64:...
+# mysql, pgsql, sqlite
+DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=fluxor_db
 DB_USERNAME=root
-DB_PASSWORD=your_password
-
 # Authentication Security
-AUTH_SECRET_KEY=your-super-secret-key
+DB_PASSWORD=your_password
+# Required. Generate with: php -r "echo bin2hex(random_bytes(32));"
+AUTH_SECRET_KEY=
 AUTH_SESSION_EXPIRY=1800
-AUTH_REMEMBER_EXPIRY=2592000
-
 # Mail Configuration (optional)
+AUTH_REMEMBER_EXPIRY=2592000
 MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
 MAIL_USERNAME=your-email@gmail.com
@@ -270,7 +270,8 @@ MAIL_FROM_ADDRESS=noreply@example.com
 MAIL_FROM_NAME="Fluxor App"
 
 # Upload Configuration (optional)
-UPLOAD_MAX_SIZE=5242880          # 5MB
+# 5MB
+UPLOAD_MAX_SIZE=5242880
 UPLOAD_ALLOWED_TYPES=jpg,jpeg,png,gif,webp,pdf
 ```
 
@@ -690,7 +691,7 @@ View::asset('css/app.css');  // /assets/css/app.css
 View::url('dashboard');       // /dashboard
 
 // CSRF field
-View::csrfField();  // <input type="hidden" name="csrf_token" value="...">
+View::csrfField();  // <input type="hidden" name="_token" value="..."> (read it with $request->input('_token'))
 
 // Method spoofing
 View::method('PUT');  // <input type="hidden" name="_method" value="PUT">

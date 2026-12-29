@@ -29,7 +29,7 @@ class Uploader
 
     private const DANGEROUS_EXTENSIONS = ['svg', 'html', 'htm', 'xml'];
 
-    public static function upload(array $file, array $allowedTypes = null, int $maxSize = null): ?string
+    public static function upload(array $file, ?array $allowedTypes = null, ?int $maxSize = null): ?string
     {
         if ($file['error'] !== UPLOAD_ERR_OK) {
             throw new \RuntimeException(self::getUploadErrorMessage($file['error']));
@@ -256,7 +256,7 @@ class Uploader
         return $deleted;
     }
 
-    public static function validate(array $file, array $allowedTypes = null, int $maxSize = null): array
+    public static function validate(array $file, ?array $allowedTypes = null, ?int $maxSize = null): array
     {
         $errors = [];
 

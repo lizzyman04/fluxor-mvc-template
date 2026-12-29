@@ -20,5 +20,8 @@ require_once __DIR__ . '/../vendor/autoload.php';
 // Initialize the Fluxor application
 $app = new Fluxor\Core\App();
 
+// Refuse to start with a missing or example AUTH_SECRET_KEY
+App\Core\Auth::assertConfigured();
+
 // Run the application
 $app->run();

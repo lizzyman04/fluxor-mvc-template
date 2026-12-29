@@ -21,6 +21,7 @@ class PostController extends Controller
             'title' => 'My Posts',
             'posts' => $posts,
             'user' => $user,
+            'csrf_token' => Auth::csrfToken(),
         ]);
     }
 
@@ -42,6 +43,7 @@ class PostController extends Controller
             'title' => $post->getTitle(),
             'post' => $post,
             'user' => $user,
+            'csrf_token' => Auth::csrfToken(),
         ]);
     }
 
@@ -138,6 +140,10 @@ class PostController extends Controller
     {
         $user = Auth::requireAuth();
         $id = $request->param('id');
+
+        if (!Auth::validateCsrf($request->input('csrf_token'))) {
+            return Response::error('Invalid CSRF token', 419);
+        }
 
         $post = ORMHelper::findOneBy(Post::class, 'id', $id);
 

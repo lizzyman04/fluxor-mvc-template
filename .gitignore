@@ -22,4 +22,4 @@ Thumbs.db
 
 # Ignore PHPUnit or other testing results
 phpunit.xml
-phpunit.xml.dist
+.phpunit.cache/

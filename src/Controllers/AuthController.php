@@ -20,7 +20,7 @@ class AuthController extends Controller
         return Response::view('auth/login', [
             'title' => 'Login',
             'csrf_token' => Auth::csrfToken(),
-            'redirect' => $request->input('redirect', '/')
+            'redirect' => Auth::localRedirect($request->input('redirect'))
         ]);
     }
 
@@ -33,7 +33,7 @@ class AuthController extends Controller
         $email = $request->input('email');
         $password = $request->input('password');
         $remember = (bool) $request->input('remember');
-        $redirect = $request->input('redirect', '/');
+        $redirect = Auth::localRedirect($request->input('redirect'));
 
         $user = ORMHelper::findOneBy(User::class, 'email', $email);
 
