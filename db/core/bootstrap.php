@@ -24,6 +24,10 @@ if (file_exists($envFile)) {
             }
 
             $key = trim(substr($line, 0, $pos));
+            if (getenv($key) !== false) {
+                continue; // Set by the server, which takes precedence.
+            }
+
             $value = trim(substr($line, $pos + 1));
 
             $len = strlen($value);

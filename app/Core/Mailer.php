@@ -2,56 +2,53 @@
 
 namespace App\Core;
 
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Exception\ExceptionInterface as MimeException;
+
+/**
+ * Sends email through the SMTP server configured in the MAIL_* variables.
+ */
 class Mailer
 {
-    private $host;
-    private $port;
-    private $username;
-    private $password;
-    private $fromAddress;
-    private $fromName;
+    private ?TransportInterface $transport;
 
-    public function __construct()
+    public function __construct(?TransportInterface $transport = null)
     {
-        $this->host = env('MAIL_HOST', '');
-        $this->port = env('MAIL_PORT', 587);
-        $this->username = env('MAIL_USERNAME', '');
-        $this->password = env('MAIL_PASSWORD', '');
-        $this->fromAddress = env('MAIL_FROM_ADDRESS', 'noreply@example.com');
-        $this->fromName = env('MAIL_FROM_NAME', 'Fluxor App');
+        $this->transport = $transport ?? self::smtpTransport();
     }
 
+    /**
+     * Returns false, and logs the reason, when the message was not accepted.
+     */
     public function send(string $to, string $subject, string $htmlBody, ?string $textBody = null): bool
     {
-        if (empty($this->host) || empty($this->username)) {
-            error_log("Mail not configured. Skipping email to {$to}");
+        if ($this->transport === null) {
+            error_log('Mail not configured (MAIL_HOST is empty). Message skipped.');
             return false;
         }
 
-        $headers = [
-            'MIME-Version: 1.0',
-            'Content-Type: text/html; charset=UTF-8',
-            "From: {$this->fromName} <{$this->fromAddress}>",
-            "Reply-To: {$this->fromAddress}",
-            "X-Mailer: PHP/" . PHP_VERSION
-        ];
+        try {
+            $email = (new Email())
+                ->from(new Address(
+                    (string) (env('MAIL_FROM_ADDRESS') ?: 'noreply@example.com'),
+                    (string) env('MAIL_FROM_NAME', 'Fluxor App')
+                ))
+                ->to($to)
+                ->subject($subject)
+                ->html($htmlBody)
+                ->text($textBody ?? html_entity_decode(strip_tags($htmlBody), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
-        $textBody = $textBody ?? strip_tags($htmlBody);
+            $this->transport->send($email);
 
-        $boundary = md5(time());
-        $headers[] = "Content-Type: multipart/alternative; boundary=\"{$boundary}\"";
-
-        $body = "--{$boundary}\r\n";
-        $body .= "Content-Type: text/plain; charset=UTF-8\r\n";
-        $body .= "Content-Transfer-Encoding: 8bit\r\n\r\n";
-        $body .= $textBody . "\r\n\r\n";
-        $body .= "--{$boundary}\r\n";
-        $body .= "Content-Type: text/html; charset=UTF-8\r\n";
-        $body .= "Content-Transfer-Encoding: 8bit\r\n\r\n";
-        $body .= $htmlBody . "\r\n\r\n";
-        $body .= "--{$boundary}--";
-
-        return mail($to, $subject, $body, implode("\r\n", $headers));
+            return true;
+        } catch (TransportExceptionInterface | MimeException $e) {
+            error_log('Mail not sent: ' . $e->getMessage());
+            return false;
+        }
     }
 
     public function sendTemplate(string $to, string $template, array $data = []): bool
@@ -59,6 +56,22 @@ class Mailer
         $subject = $data['subject'] ?? 'Message from Fluxor App';
         $htmlBody = $this->renderTemplate($template, $data);
         return $this->send($to, $subject, $htmlBody);
+    }
+
+    private static function smtpTransport(): ?TransportInterface
+    {
+        $host = (string) env('MAIL_HOST', '');
+        if ($host === '') {
+            return null;
+        }
+
+        $port = (int) (env('MAIL_PORT') ?: 587);
+        // Port 465 is TLS from the start; others upgrade with STARTTLS when offered.
+        $transport = new EsmtpTransport($host, $port, $port === 465);
+        $transport->setUsername((string) env('MAIL_USERNAME', ''));
+        $transport->setPassword((string) env('MAIL_PASSWORD', ''));
+
+        return $transport;
     }
 
     private function renderTemplate(string $template, array $data): string

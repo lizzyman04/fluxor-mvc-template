@@ -134,6 +134,81 @@ class HttpTest extends TestCase
         $this->assertSame('/', json_decode($login['body'], true)['data']['redirect']);
     }
 
+    public function testRepeatedFailedLoginsAreThrottled(): void
+    {
+        $token = $this->token($this->request('GET', '/auth/login')['body']);
+        $attempt = fn(string $email) => $this->request('POST', '/auth/login', [
+            'csrf_token' => $token,
+            'email' => $email,
+            'password' => 'wrong',
+        ])['status'];
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertSame(401, $attempt('victim@example.com'));
+        }
+        $this->assertSame(429, $attempt('victim@example.com'));
+        $this->assertSame(429, $attempt('VICTIM@example.com'));
+        $this->assertSame(401, $attempt('someone-else@example.com'));
+    }
+
+    public function testRegistrationIsValidatedOnTheServer(): void
+    {
+        $token = $this->token($this->request('GET', '/auth/register')['body']);
+        $valid = ['name' => 'N', 'email' => 'new@example.com', 'password' => 'long enough'];
+
+        foreach ([
+            ['name' => str_repeat('n', 101)],
+            ['email' => 'not-an-email'],
+            ['password' => 'short'],
+            ['password' => str_repeat('p', 73)],
+            ['password' => "nul\0inside"],
+        ] as $change) {
+            $response = $this->request('POST', '/auth/register', ['csrf_token' => $token, ...$valid, ...$change]);
+            $this->assertSame(422, $response['status'], $response['body']);
+        }
+    }
+
+    public function testOrmSchemaIsCachedAndRefreshedWhenModelsChange(): void
+    {
+        $token = $this->token($this->request('GET', '/auth/login')['body']);
+        $query = fn() => $this->request('POST', '/auth/login', [
+            'csrf_token' => $token,
+            'email' => 'schema@example.com',
+            'password' => 'wrong',
+        ])['status'];
+        $files = fn() => glob(self::$dir . '/storage/cache/orm_schema_*');
+
+        $this->assertSame(401, $query());
+        $before = $files();
+        $this->assertCount(1, $before);
+
+        touch(self::$dir . '/src/Models/Post.php', time() - 1000);
+        $this->assertSame(401, $query());
+        $this->assertCount(1, $files());
+        $this->assertNotSame($before, $files());
+    }
+
+    #[\PHPUnit\Framework\Attributes\TestWith(['production', 0])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['development', 2])]
+    public function testDemoUsersAreNotSeededInProduction(string $environment, int $expected): void
+    {
+        $database = self::$dir . "/seed-{$environment}.sqlite";
+        copy(self::$dir . '/test.sqlite', $database);
+        $pdo = new \PDO("sqlite:{$database}");
+        $pdo->exec('DELETE FROM users');
+
+        $seed = proc_open(
+            [PHP_BINARY, 'vendor/bin/phinx', 'seed:run', '-c', 'db/core/phinx.php'],
+            [['file', '/dev/null', 'r'], ['file', self::$dir . '/seed.log', 'w'], ['redirect', 1]],
+            $pipes,
+            self::$dir,
+            [...getenv(), 'APP_ENV' => $environment, 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database]
+        );
+
+        $this->assertSame(0, proc_close($seed), (string) file_get_contents(self::$dir . '/seed.log'));
+        $this->assertSame($expected, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
+    }
+
     private function token(string $html): string
     {
         $this->assertSame(1, preg_match('/name="csrf_token" value="([^"]+)"/', $html, $m), $html);
