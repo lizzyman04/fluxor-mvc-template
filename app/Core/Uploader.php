@@ -12,7 +12,6 @@ class Uploader
         'png' => ['image/png'],
         'gif' => ['image/gif'],
         'webp' => ['image/webp'],
-        'svg' => ['image/svg+xml'],
         'ico' => ['image/x-icon', 'image/vnd.microsoft.icon'],
         'mp4' => ['video/mp4'],
         'mp3' => ['audio/mpeg'],
@@ -23,11 +22,19 @@ class Uploader
         'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
         'txt' => ['text/plain'],
         'json' => ['application/json'],
-        'xml' => ['application/xml', 'text/xml'],
         'css' => ['text/css'],
     ];
 
-    private const DANGEROUS_EXTENSIONS = ['svg', 'html', 'htm', 'xml'];
+    /**
+     * Never stored, even when configured as allowed: browsers run scripts in
+     * the first group and servers may execute the second. Filtering their
+     * content is not reliable.
+     */
+    private const FORBIDDEN_EXTENSIONS = [
+        'svg', 'svgz', 'html', 'htm', 'xhtml', 'xht', 'xml', 'xsl', 'js', 'mjs',
+        'php', 'phtml', 'phar', 'pht', 'php3', 'php4', 'php5', 'php7', 'php8', 'phps', 'inc',
+        'cgi', 'pl', 'py', 'sh', 'asp', 'aspx', 'jsp', 'htaccess',
+    ];
 
     public static function upload(array $file, ?array $allowedTypes = null, ?int $maxSize = null): ?string
     {
@@ -43,7 +50,7 @@ class Uploader
         $allowedTypes = $allowedTypes ?? explode(',', env('UPLOAD_ALLOWED_TYPES', 'jpg,jpeg,png,gif,webp,mp4,pdf'));
         $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
 
-        if (!in_array($extension, $allowedTypes)) {
+        if (!self::isAllowed($extension, $allowedTypes)) {
             throw new \RuntimeException(sprintf("File type '%s' not allowed. Allowed: %s", $extension, implode(', ', $allowedTypes)));
         }
 
@@ -69,11 +76,16 @@ class Uploader
         return self::getUrl($fileName);
     }
 
+    private static function isAllowed(string $extension, array $allowedTypes): bool
+    {
+        return !in_array($extension, self::FORBIDDEN_EXTENSIONS, true)
+            && in_array($extension, array_map('trim', $allowedTypes), true);
+    }
+
     private static function validateMimeType(string $filePath, string $extension): void
     {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimeType = finfo_file($finfo, $filePath);
-        finfo_close($finfo);
 
         $allowedMimes = self::MIME_TYPES[$extension] ?? [];
 
@@ -88,22 +100,6 @@ class Uploader
 
     private static function validateFileContent(string $filePath, string $extension): void
     {
-        if (in_array($extension, self::DANGEROUS_EXTENSIONS)) {
-            $content = file_get_contents($filePath);
-
-            if (preg_match('/<script\b[^>]*>.*?<\/script>/is', $content)) {
-                throw new \RuntimeException('File contains potentially malicious script tags');
-            }
-
-            if (preg_match('/\bon\w+\s*=/i', $content)) {
-                throw new \RuntimeException('File contains potentially malicious event handlers');
-            }
-
-            if (preg_match('/javascript\s*:/i', $content)) {
-                throw new \RuntimeException('File contains potentially malicious javascript: URLs');
-            }
-        }
-
         if ($extension === 'zip') {
             self::validateZipContent($filePath);
         }
@@ -273,13 +269,12 @@ class Uploader
         $allowedTypes = $allowedTypes ?? explode(',', env('UPLOAD_ALLOWED_TYPES', 'jpg,jpeg,png,gif,webp,mp4,pdf'));
         $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
 
-        if (!in_array($extension, $allowedTypes)) {
+        if (!self::isAllowed($extension, $allowedTypes)) {
             $errors[] = sprintf("File type '%s' not allowed. Allowed: %s", $extension, implode(', ', $allowedTypes));
         }
 
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimeType = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
 
         $allowedMimes = self::MIME_TYPES[$extension] ?? [];
         if (!empty($allowedMimes) && !in_array($mimeType, $allowedMimes)) {

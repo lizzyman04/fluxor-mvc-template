@@ -8,6 +8,12 @@ class DefaultUsersSeeder extends AbstractSeed
 {
     public function run(): void
     {
+        // These passwords are public, so the accounts are for development only.
+        if (env('APP_ENV', 'production') === 'production') {
+            $this->getOutput()->writeln('Skipped: demo users are not created when APP_ENV is production.');
+            return;
+        }
+
         $users = $this->table('users');
 
         $data = [

@@ -345,7 +345,7 @@ After running `composer migrate && composer seed`, two users are created:
 | Admin User | `admin@example.com` | `admin123` | admin |
 | Demo User | `demo@example.com` | `demo123` | user |
 
-> **Security**: Change these credentials immediately in production.
+> **Security**: These passwords are public. The seeder skips the users when `APP_ENV` is `production`; elsewhere, change them before exposing the app.
 
 ---
 
@@ -610,6 +610,10 @@ public function store(Request $request)
 }
 ```
 
+### Login Throttling
+
+After 5 failed logins for the same account and address (or 50 from one address) within 15 minutes, login responds 429 with `Retry-After`. Counters live in `storage/ratelimit`, which must be writable. Behind a reverse proxy, all clients share the proxy's address unless the framework is configured to trust it.
+
 ### Protecting Routes
 
 ```php
@@ -715,13 +719,15 @@ $mailer->send(
 );
 
 // Send email with template
-$mailer->sendTemplate('welcome', 'user@example.com', [
+$mailer->sendTemplate('user@example.com', 'welcome', [
     'subject' => 'Welcome!',
     'name' => 'John Doe'
 ]);
 ```
 
 Template location: `src/Views/emails/welcome.php`
+
+Messages go through the SMTP server in `MAIL_HOST`. Port 465 uses TLS from the start; other ports upgrade with STARTTLS when the server offers it. `send()` returns `false` and logs the reason on failure.
 
 ---
 
@@ -746,6 +752,8 @@ $files = Uploader::getAll(['sort' => 'created', 'direction' => 'desc']);
 // Clean old files (older than 24 hours)
 $deleted = Uploader::cleanOldFiles(86400);
 ```
+
+SVG, HTML, XML, JavaScript and server scripts are always rejected, even if listed in `UPLOAD_ALLOWED_TYPES`.
 
 ---
 
