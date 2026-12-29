@@ -612,7 +612,7 @@ public function store(Request $request)
 
 ### Login Throttling
 
-After 5 failed logins for the same account and address (or 50 from one address) within 15 minutes, login responds 429 with `Retry-After`. Counters live in `storage/ratelimit`, which must be writable. Behind a reverse proxy, all clients share the proxy's address unless the framework is configured to trust it.
+After 5 failed logins for the same account and address (or 50 from one address) within 15 minutes, login responds 429 with `Retry-After`. Counters live in `storage/ratelimit`, which must be writable. Behind a reverse proxy, set `TRUSTED_PROXIES` to its address; otherwise all clients share one counter.
 
 ### Protecting Routes
 

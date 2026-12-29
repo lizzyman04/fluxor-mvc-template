@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "26ff6edad965bdf48d364844ed655822",
+    "content-hash": "66c1699b027e5b53c241234d9473e2c2",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -1288,22 +1288,23 @@
         },
         {
             "name": "lizzyman04/file-router",
-            "version": "v1.0.0",
+            "version": "v1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lizzyman04/file-router.git",
-                "reference": "90d4f51e63a84c2a0358689cdfc268a234e5f7e5"
+                "reference": "fa4a7604441b74b88e7c98c0c091a48a0c77092f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lizzyman04/file-router/zipball/90d4f51e63a84c2a0358689cdfc268a234e5f7e5",
-                "reference": "90d4f51e63a84c2a0358689cdfc268a234e5f7e5",
+                "url": "https://api.github.com/repos/lizzyman04/file-router/zipball/fa4a7604441b74b88e7c98c0c091a48a0c77092f",
+                "reference": "fa4a7604441b74b88e7c98c0c091a48a0c77092f",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.1"
             },
             "require-dev": {
+                "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^10.0"
             },
             "type": "library",
@@ -1336,22 +1337,22 @@
             ],
             "support": {
                 "issues": "https://github.com/lizzyman04/file-router/issues",
-                "source": "https://github.com/lizzyman04/file-router/tree/v1.0.0"
+                "source": "https://github.com/lizzyman04/file-router/tree/v1.1.0"
             },
-            "time": "2026-06-18T16:31:17+00:00"
+            "time": "2026-12-29T04:09:44+00:00"
         },
         {
             "name": "lizzyman04/fluxor",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lizzyman04/fluxor.git",
-                "reference": "84a64162d3b03b6099b14e214b7a713b75eeccf5"
+                "reference": "aae0868ec6fa70c2d1888771b24555d734d0e6cf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lizzyman04/fluxor/zipball/84a64162d3b03b6099b14e214b7a713b75eeccf5",
-                "reference": "84a64162d3b03b6099b14e214b7a713b75eeccf5",
+                "url": "https://api.github.com/repos/lizzyman04/fluxor/zipball/aae0868ec6fa70c2d1888771b24555d734d0e6cf",
+                "reference": "aae0868ec6fa70c2d1888771b24555d734d0e6cf",
                 "shasum": ""
             },
             "require": {
@@ -1359,6 +1360,7 @@
                 "php": "^8.1"
             },
             "require-dev": {
+                "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^10.0"
             },
             "bin": [
@@ -1367,7 +1369,8 @@
             "type": "library",
             "autoload": {
                 "files": [
-                    "src/Helpers/Functions.php"
+                    "src/Helpers/Functions.php",
+                    "src/Support/Helpers.php"
                 ],
                 "psr-4": {
                     "Fluxor\\": "src/"
@@ -1401,9 +1404,9 @@
             ],
             "support": {
                 "issues": "https://github.com/lizzyman04/fluxor/issues",
-                "source": "https://github.com/lizzyman04/fluxor/tree/v2.0.0"
+                "source": "https://github.com/lizzyman04/fluxor/tree/2.1.0"
             },
-            "time": "2026-06-18T17:29:15+00:00"
+            "time": "2026-12-29T04:15:55+00:00"
         },
         {
             "name": "psr/cache",
