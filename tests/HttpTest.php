@@ -110,6 +110,18 @@ class HttpTest extends TestCase
         $this->assertSame(200, $this->request('POST', "/posts/{$id}/delete", ['csrf_token' => $deleteToken])['status']);
         $this->assertSame(404, $this->request('GET', "/posts/{$id}")['status']);
 
+        // Non-text input must be treated as missing, never as query operators.
+        foreach (['email' => ['!=' => 'x'], 'password' => ['x']] as $field => $value) {
+            $attempt = [...['email' => 'user@example.com', 'password' => 'correct horse'], $field => $value];
+            $this->assertSame(401, $this->request('POST', '/auth/login', ['csrf_token' => $token, ...$attempt])['status']);
+        }
+        $this->assertSame(422, $this->request('POST', '/auth/register', [
+            'csrf_token' => $token,
+            'name' => 'Other',
+            'email' => ['!=' => 'x'],
+            'password' => 'correct horse',
+        ])['status']);
+
         $this->cookies = [];
         $page = $this->request('GET', '/auth/login?redirect=' . urlencode('//evil.example'))['body'];
         $this->assertStringNotContainsString('evil.example', $page);

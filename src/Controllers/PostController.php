@@ -6,6 +6,7 @@ use Fluxor\Core\Controller;
 use Fluxor\Core\Http\Request;
 use Fluxor\Core\Http\Response;
 use App\Core\Auth;
+use App\Core\Input;
 use App\Core\ORMHelper;
 use Source\Models\Post;
 
@@ -66,8 +67,8 @@ class PostController extends Controller
             return Response::error('Invalid CSRF token', 419);
         }
 
-        $title = $request->input('title');
-        $content = $request->input('content');
+        $title = Input::string($request, 'title');
+        $content = Input::string($request, 'content');
 
         if (empty($title) || empty($content)) {
             return Response::error('Title and content are required', 400);
@@ -119,8 +120,8 @@ class PostController extends Controller
             return Response::error('Post not found', 404);
         }
 
-        $title = $request->input('title');
-        $content = $request->input('content');
+        $title = Input::string($request, 'title');
+        $content = Input::string($request, 'content');
 
         if (empty($title) || empty($content)) {
             return Response::error('Title and content are required', 400);

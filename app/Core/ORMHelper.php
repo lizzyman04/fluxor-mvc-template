@@ -51,82 +51,43 @@ class ORMHelper
 
     public static function findOne(string $entityClass, array $conditions): ?object
     {
-        $repo = self::getRepository($entityClass);
-
-        if (method_exists($repo, 'findOne')) {
-            return $repo->findOne($conditions);
-        }
-
-        $all = $repo->findAll();
-        foreach ($all as $entity) {
-            $match = true;
-            foreach ($conditions as $field => $value) {
-                $getter = 'get' . ucfirst($field);
-                if (method_exists($entity, $getter)) {
-                    if ($entity->$getter() != $value) {
-                        $match = false;
-                        break;
-                    }
-                } elseif (property_exists($entity, $field)) {
-                    if ($entity->$field != $value) {
-                        $match = false;
-                        break;
-                    }
-                } else {
-                    $match = false;
-                    break;
-                }
-            }
-            if ($match) {
-                return $entity;
-            }
-        }
-
-        return null;
+        return self::getRepository($entityClass)->findOne(self::plainValues($conditions));
     }
 
     public static function findAll(string $entityClass): array
     {
-        return self::getRepository($entityClass)->findAll();
+        return self::toArray(self::getRepository($entityClass)->findAll());
     }
 
     public static function findOneBy(string $entityClass, string $field, $value): ?object
     {
-        $repo = self::getRepository($entityClass);
-
-        if (method_exists($repo, 'findOneBy' . ucfirst($field))) {
-            $method = 'findOneBy' . ucfirst($field);
-            return $repo->$method($value);
-        }
-
-        if (method_exists($repo, 'findOne')) {
-            return $repo->findOne([$field => $value]);
-        }
-
-        $all = $repo->findAll();
-        foreach ($all as $entity) {
-            $getter = 'get' . ucfirst($field);
-            if (method_exists($entity, $getter) && $entity->$getter() == $value) {
-                return $entity;
-            }
-        }
-
-        return null;
+        return self::findOne($entityClass, [$field => $value]);
     }
 
     public static function findAllBy(string $entityClass, string $field, $value): array
     {
-        $repo = self::getRepository($entityClass);
-        $result = [];
+        return self::toArray(
+            self::getRepository($entityClass)->findAll(self::plainValues([$field => $value]))
+        );
+    }
 
-        $all = $repo->findAll();
-        foreach ($all as $entity) {
-            $getter = 'get' . ucfirst($field);
-            if (method_exists($entity, $getter) && $entity->$getter() == $value) {
-                $result[] = $entity;
+    /**
+     * Cycle reads an array value as operators (['like' => '%']), so request
+     * data must never reach it as one. Use select() for such conditions.
+     */
+    private static function plainValues(array $conditions): array
+    {
+        foreach ($conditions as $field => $value) {
+            if (!is_string($field) || is_array($value)) {
+                throw new \InvalidArgumentException('Conditions must map field names to single values.');
             }
         }
 
-        return $result;
+        return $conditions;
+    }
+
+    private static function toArray(iterable $entities): array
+    {
+        return is_array($entities) ? $entities : iterator_to_array($entities, false);
     }
 }
