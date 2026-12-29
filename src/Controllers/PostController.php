@@ -74,6 +74,10 @@ class PostController extends Controller
             return Response::error('Title and content are required', 400);
         }
 
+        if (self::isTooLong($title, $content)) {
+            return Response::error('Title must have at most 255 characters and content at most 65535 bytes', 422);
+        }
+
         $post = new Post($title, $content, $user['user_id']);
 
         $manager = ORMHelper::getManager();
@@ -127,6 +131,10 @@ class PostController extends Controller
             return Response::error('Title and content are required', 400);
         }
 
+        if (self::isTooLong($title, $content)) {
+            return Response::error('Title must have at most 255 characters and content at most 65535 bytes', 422);
+        }
+
         $post->setTitle($title);
         $post->setContent($content);
 
@@ -157,5 +165,13 @@ class PostController extends Controller
         $manager->run();
 
         return Response::success(['redirect' => '/posts'], 'Post deleted successfully');
+    }
+
+    /**
+     * Whether the values exceed what the MySQL columns hold.
+     */
+    private static function isTooLong(string $title, string $content): bool
+    {
+        return mb_strlen($title) > 255 || strlen($content) > 65535;
     }
 }

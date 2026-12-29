@@ -40,8 +40,11 @@
                 <a href="/posts/create"
                     class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-200 font-semibold">Post
                     a new blog</a>
-                <a href="/auth/logout"
-                    class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition duration-200 font-semibold">Logout</a>
+                <form method="post" action="/auth/logout">
+                    <input type="hidden" name="csrf_token" value="<?= View::e($csrf_token) ?>">
+                    <button type="submit"
+                        class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition duration-200 font-semibold">Logout</button>
+                </form>
             </div>
         <?php else: ?>
             <div class="bg-white rounded-lg shadow-card p-6 text-center">

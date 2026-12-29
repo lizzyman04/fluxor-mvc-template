@@ -2,6 +2,8 @@
 
 namespace App\Core;
 
+use Source\Models\User;
+
 class Auth
 {
     private static function getConfig(string $key, $default = null)
@@ -59,6 +61,8 @@ class Auth
             ini_set('session.cookie_secure', '1');
             ini_set('session.use_strict_mode', '1');
             ini_set('session.cookie_samesite', 'Strict');
+            // Keep PHP from discarding session data before our own expiry.
+            ini_set('session.gc_maxlifetime', (string) max((int) ini_get('session.gc_maxlifetime'), self::sessionExpiry()));
 
             session_start();
 
@@ -149,12 +153,12 @@ class Auth
         self::regenerateSession();
 
         $_SESSION['auth_credentials'] = $credentials;
-        $_SESSION['auth_login_time'] = time();
+        $_SESSION['auth_last_activity'] = time();
         $_SESSION['auth_session_id'] = bin2hex(random_bytes(16));
 
         if ($remember) {
-            $rememberToken = self::generateToken($credentials, 'remember');
-            $rememberExpiry = self::getConfig('REMEMBER_EXPIRY', 2592000);
+            $rememberExpiry = (int) self::getConfig('REMEMBER_EXPIRY', 2592000);
+            $rememberToken = RememberToken::issue((int) $credentials['user_id'], $rememberExpiry);
             setcookie('remember_token', $rememberToken, [
                 'expires' => time() + $rememberExpiry,
                 'path' => '/',
@@ -178,10 +182,12 @@ class Auth
         }
 
         if (isset($_COOKIE['remember_token'])) {
-            $credentials = self::validateToken($_COOKIE['remember_token'], 'remember');
-            if ($credentials) {
-                self::login($credentials, true);
-                return $credentials;
+            $userId = RememberToken::userId($_COOKIE['remember_token']);
+            // Load the account again: it may have changed or been deleted.
+            $user = $userId !== null ? ORMHelper::findByPK(User::class, $userId) : null;
+            if ($user instanceof User) {
+                self::login($user->credentials());
+                return $user->credentials();
             }
         }
 
@@ -190,17 +196,24 @@ class Auth
 
     private static function validateSession(): ?array
     {
-        if (!isset($_SESSION['auth_credentials'], $_SESSION['auth_login_time'])) {
+        if (time() - ($_SESSION['auth_last_activity'] ?? 0) > self::sessionExpiry()) {
+            // Not logout(): the "remember me" token must survive an idle session.
+            $_SESSION = [];
+            self::regenerateSession();
             return null;
         }
 
-        $sessionExpiry = self::getConfig('SESSION_EXPIRY', 1800);
-        if (time() - $_SESSION['auth_login_time'] > $sessionExpiry) {
-            self::logout();
-            return null;
-        }
+        $_SESSION['auth_last_activity'] = time();
 
         return $_SESSION['auth_credentials'];
+    }
+
+    /**
+     * Seconds without requests after which a session ends.
+     */
+    private static function sessionExpiry(): int
+    {
+        return (int) self::getConfig('SESSION_EXPIRY', 1800);
     }
 
     public static function logout(): void
@@ -210,6 +223,7 @@ class Auth
         $_SESSION = [];
 
         if (isset($_COOKIE['remember_token'])) {
+            RememberToken::revoke($_COOKIE['remember_token']);
             setcookie('remember_token', '', [
                 'expires' => time() - 3600,
                 'path' => '/',
